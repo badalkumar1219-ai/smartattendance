@@ -17,25 +17,6 @@ import { useAuth } from '../../context/AuthContext'
 import { adminApi, getStoredToken } from '../../services/api'
 
 function SettingSection({ icon: Icon, title, children }) {
-  const handleSwitchMode = async (e) => {
-    e.preventDefault()
-    if (!confirmPassword) {
-      setModeError('Enter your administrator password to confirm mode switch.')
-      return
-    }
-    setSwitchingMode(true)
-    setModeError('')
-    try {
-      await switchMode({ mode: targetMode, confirmPassword })
-      await logout()
-      navigate('/login', { replace: true })
-    } catch (err) {
-      setModeError(err.message || 'Unable to switch application mode.')
-    } finally {
-      setSwitchingMode(false)
-    }
-  }
-
   return (
     <div className="card p-5 space-y-4">
       <div className="flex items-center gap-2.5 pb-3 border-b border-gray-100">
@@ -50,25 +31,6 @@ function SettingSection({ icon: Icon, title, children }) {
 }
 
 function Toggle({ label, desc, checked, onChange }) {
-  const handleSwitchMode = async (e) => {
-    e.preventDefault()
-    if (!confirmPassword) {
-      setModeError('Enter your administrator password to confirm mode switch.')
-      return
-    }
-    setSwitchingMode(true)
-    setModeError('')
-    try {
-      await switchMode({ mode: targetMode, confirmPassword })
-      await logout()
-      navigate('/login', { replace: true })
-    } catch (err) {
-      setModeError(err.message || 'Unable to switch application mode.')
-    } finally {
-      setSwitchingMode(false)
-    }
-  }
-
   return (
     <div className="flex items-center justify-between gap-4">
       <div>
@@ -89,25 +51,6 @@ function Toggle({ label, desc, checked, onChange }) {
 }
 
 function Field({ label, value, onChange, type = 'text' }) {
-  const handleSwitchMode = async (e) => {
-    e.preventDefault()
-    if (!confirmPassword) {
-      setModeError('Enter your administrator password to confirm mode switch.')
-      return
-    }
-    setSwitchingMode(true)
-    setModeError('')
-    try {
-      await switchMode({ mode: targetMode, confirmPassword })
-      await logout()
-      navigate('/login', { replace: true })
-    } catch (err) {
-      setModeError(err.message || 'Unable to switch application mode.')
-    } finally {
-      setSwitchingMode(false)
-    }
-  }
-
   return (
     <div>
       <label className="block text-xs font-medium text-gray-600 mb-1.5">{label}</label>
@@ -162,26 +105,7 @@ export default function AdminSettings() {
       }
     }
     load()
-    const handleSwitchMode = async (e) => {
-    e.preventDefault()
-    if (!confirmPassword) {
-      setModeError('Enter your administrator password to confirm mode switch.')
-      return
-    }
-    setSwitchingMode(true)
-    setModeError('')
-    try {
-      await switchMode({ mode: targetMode, confirmPassword })
-      await logout()
-      navigate('/login', { replace: true })
-    } catch (err) {
-      setModeError(err.message || 'Unable to switch application mode.')
-    } finally {
-      setSwitchingMode(false)
-    }
-  }
-
-  return () => {
+    return () => {
       cancelled = true
     }
   }, [])

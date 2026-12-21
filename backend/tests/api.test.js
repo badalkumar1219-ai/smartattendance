@@ -1086,7 +1086,7 @@ describe('Smart Attendance System Backend API', () => {
         assert.equal(noFaceRes.data.error.code, 'NO_FACE_DETECTED')
         assert.ok(s3Calls[s3Calls.length - 1] instanceof DeleteObjectCommand)
 
-        // 8) S3 error handling returns sanitized 502 without leaking AWS internals or creating orphan user
+        // 8) S3 error handling returns sanitized errors without leaking AWS internals or creating orphan user
         s3SendMock.mock.mockImplementationOnce(async () => {
           const err = new Error('AccessDenied: arn:aws:iam::123456789012:role/secret-role')
           err.name = 'AccessDenied'
@@ -1104,10 +1104,29 @@ describe('Smart Attendance System Backend API', () => {
             password: 'password123',
           },
         })
-        assert.equal(failRes.status, 502)
-        assert.equal(failRes.data.error.code, 'AWS_S3_UPLOAD_FAILED')
+        assert.equal(failRes.status, 503)
+        assert.equal(failRes.data.error.code, 'AWS_ACCESS_DENIED')
         assert.ok(!failRes.data.error.message.includes('123456789012'))
         assert.ok(!failRes.data.error.message.includes('AccessDenied'))
+
+        s3SendMock.mock.mockImplementationOnce(async () => {
+          const err = new Error('Socket timeout to internal endpoint')
+          err.name = 'TimeoutError'
+          throw err
+        })
+        const failNetRes = await request('/api/auth/register', {
+          method: 'POST',
+          body: {
+            fullName: 'Fail Net Upload',
+            studentId: 'CS2026905',
+            collegeEmail: 'fail.net@uni.edu',
+            profilePhoto: createTestPngDataUrl(320, 240, 93),
+            password: 'password123',
+          },
+        })
+        assert.equal(failNetRes.status, 502)
+        assert.equal(failNetRes.data.error.code, 'AWS_S3_UPLOAD_FAILED')
+        assert.ok(!failNetRes.data.error.message.includes('Socket timeout'))
 
         // Verify failed registration did not persist orphan account
         const retryLogin = await request('/api/auth/login', {
@@ -1136,6 +1155,16 @@ describe('Smart Attendance System Backend API', () => {
       const healthRoot = await request('/health')
       assert.equal(healthRoot.status, 200)
       assert.equal(healthRoot.data.status, 'ok')
+
+      // Verify CORS allows configured localhost origin and blocks untrusted origin
+      const allowedCors = await request('/health', {
+        headers: { Origin: 'http://localhost:5173' },
+      })
+      assert.equal(allowedCors.headers.get('access-control-allow-origin'), 'http://localhost:5173')
+      const blockedCors = await request('/health', {
+        headers: { Origin: 'https://evil-site.example.com' },
+      })
+      assert.equal(blockedCors.headers.get('access-control-allow-origin'), null)
 
       const validPng = createTestPngDataUrl(320, 240, 61)
       const rekognition = getRekognitionClient()

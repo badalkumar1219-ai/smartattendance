@@ -1,4 +1,8 @@
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL || '/api').trim().replace(/\/+$/, '')
+const API_BASE =
+  rawApiBase === '/api' || rawApiBase.endsWith('/api') || rawApiBase.endsWith('/api/v1')
+    ? rawApiBase
+    : `${rawApiBase}/api`
 const TOKEN_STORAGE_KEY = 'smart_attend_token'
 const USER_STORAGE_KEY = 'smart_attend_user'
 const MODE_STORAGE_KEY = 'smart_attend_session_mode'

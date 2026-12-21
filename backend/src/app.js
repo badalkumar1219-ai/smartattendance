@@ -14,15 +14,28 @@ export function createApp() {
 
   const allowedOrigins = env.corsOrigin
     .split(',')
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean)
+
+  const isOriginAllowed = (origin) => {
+    if (!origin) return true
+    const normalized = origin.replace(/\/+$/, '')
+    return allowedOrigins.some((pattern) => {
+      if (pattern === '*' || pattern === normalized) return true
+      if (pattern.includes('*')) {
+        const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^.]+')
+        return new RegExp(`^${escaped}$`).test(normalized)
+      }
+      return false
+    })
+  }
 
   // Security & CORS
   app.use(helmet())
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+        if (isOriginAllowed(origin)) {
           return callback(null, true)
         }
         return callback(null, false)

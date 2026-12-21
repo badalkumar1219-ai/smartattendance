@@ -247,14 +247,14 @@ export function validateFaceImage(imageDataUrl, clientQuality = {}) {
     clientQuality?.sharpnessScore !== undefined ? Number(clientQuality.sharpnessScore) : null
 
   if (brightness !== null && !Number.isNaN(brightness)) {
-    if (brightness < 35) {
+    if (brightness < 20) {
       throw new BadRequestError(
         'Image is too dark for reliable face indexing. Please improve lighting and try again.',
         { brightness },
         'IMAGE_TOO_DARK'
       )
     }
-    if (brightness > 238) {
+    if (brightness > 242) {
       throw new BadRequestError(
         'Image is overexposed/too bright. Please reduce glare and try again.',
         { brightness },
@@ -263,7 +263,7 @@ export function validateFaceImage(imageDataUrl, clientQuality = {}) {
     }
   }
 
-  if (sharpnessScore !== null && !Number.isNaN(sharpnessScore) && sharpnessScore < 10) {
+  if (sharpnessScore !== null && !Number.isNaN(sharpnessScore) && sharpnessScore < 3) {
     throw new BadRequestError(
       'Image lacks sufficient detail or is too blurry. Please hold still and capture a clear photo.',
       { sharpnessScore },

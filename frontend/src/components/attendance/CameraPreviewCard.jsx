@@ -240,13 +240,11 @@ export default function CameraPreviewCard({
 
     const capture = captureAndValidateVideoFrame(videoRef.current)
     if (!capture.ok) {
-      if (!autoScan) {
-        setError({
-          code: 'IMAGE_QUALITY_FAILED',
-          title: 'Image quality check failed',
-          message: capture.issues.join(' '),
-        })
-      }
+      setError({
+        code: 'IMAGE_QUALITY_FAILED',
+        title: autoScan ? 'Auto-Scan waiting for clearer frame' : 'Image quality check failed',
+        message: capture.issues.join(' '),
+      })
       return
     }
 
@@ -273,7 +271,18 @@ export default function CameraPreviewCard({
         onAttendanceMarked(record)
       }
     } catch (err) {
-      if (err.code === 'AWS_REKOGNITION_DISABLED' || err.code === 'DEMO_MODE_AWS_DISABLED' || err.code === 'DUPLICATE_DAILY_ATTENDANCE') {
+      const fatalCodes = new Set([
+        'AWS_REKOGNITION_DISABLED',
+        'DEMO_MODE_AWS_DISABLED',
+        'DUPLICATE_DAILY_ATTENDANCE',
+        'AWS_CREDENTIALS_UNAVAILABLE',
+        'AWS_ACCESS_DENIED',
+        'AWS_REKOGNITION_COLLECTION_NOT_FOUND',
+        'INVALID_TOKEN',
+        'TOKEN_EXPIRED',
+        'TOKEN_REVOKED',
+      ])
+      if (fatalCodes.has(err.code)) {
         setAutoScan(false)
       }
       setError({
@@ -302,10 +311,16 @@ export default function CameraPreviewCard({
 
   useEffect(() => {
     if (!autoScan || !isActive || isMarking || isSessionAlreadyMarked) return
-    const timer = setInterval(() => {
+    const initialTimer = setTimeout(() => {
+      handleCaptureAndMark()
+    }, 350)
+    const intervalTimer = setInterval(() => {
       handleCaptureAndMark()
     }, 2500)
-    return () => clearInterval(timer)
+    return () => {
+      clearTimeout(initialTimer)
+      clearInterval(intervalTimer)
+    }
   }, [autoScan, handleCaptureAndMark, isActive, isMarking, isSessionAlreadyMarked])
 
   const statusBadge = () => {

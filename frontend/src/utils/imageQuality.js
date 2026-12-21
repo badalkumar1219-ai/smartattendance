@@ -1,8 +1,8 @@
 const MIN_WIDTH = 200
 const MIN_HEIGHT = 200
-const MIN_BRIGHTNESS = 35
-const MAX_BRIGHTNESS = 238
-const MIN_SHARPNESS = 10
+const MIN_BRIGHTNESS = 20
+const MAX_BRIGHTNESS = 242
+const MIN_SHARPNESS = 3
 const MAX_BYTES = 5 * 1024 * 1024
 
 /**
@@ -11,7 +11,7 @@ const MAX_BYTES = 5 * 1024 * 1024
 function computePixelMetrics(imageData) {
   const { data, width, height } = imageData
   const totalPixels = width * height
-  const step = Math.max(1, Math.floor(totalPixels / 15000))
+  const step = Math.max(1, Math.floor(Math.sqrt(totalPixels / 15000)))
 
   let lumSum = 0
   let count = 0

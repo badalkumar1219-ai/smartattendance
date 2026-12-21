@@ -18,6 +18,38 @@ function sanitizeKeySegment(value, fallback = 'student') {
   return cleaned || fallback
 }
 
+function mapAwsSdkError(err, fallbackMessage, fallbackCode) {
+  if (err?.name === 'CredentialsProviderError') {
+    return new AppError(
+      'AWS credentials are not available in this environment. Attach an EC2 IAM role, configure local AWS CLI credentials, or set USE_AWS=false for local staging.',
+      503,
+      'AWS_CREDENTIALS_UNAVAILABLE'
+    )
+  }
+  if (err?.name === 'NoSuchBucket') {
+    return new AppError(
+      `Configured S3 bucket was not found in region ${awsConfig.region}.`,
+      503,
+      'AWS_S3_BUCKET_NOT_FOUND'
+    )
+  }
+  if (err?.name === 'ResourceNotFoundException') {
+    return new AppError(
+      `Configured AWS Rekognition collection was not found in region ${awsConfig.region}.`,
+      503,
+      'AWS_REKOGNITION_COLLECTION_NOT_FOUND'
+    )
+  }
+  if (err?.name === 'AccessDenied' || err?.name === 'AccessDeniedException') {
+    return new AppError(
+      'AWS IAM permissions are insufficient for this S3 or Rekognition operation.',
+      503,
+      'AWS_ACCESS_DENIED'
+    )
+  }
+  return new AppError(fallbackMessage, 502, fallbackCode)
+}
+
 /**
  * AWS Integration Service Abstraction
  *
@@ -87,16 +119,9 @@ export async function uploadFaceImageToS3({
         statusCode: err?.$metadata?.httpStatusCode,
         message: err?.message,
       })
-      if (err?.name === 'CredentialsProviderError') {
-        throw new AppError(
-          'AWS credentials are not available in this environment. Attach an EC2 IAM role, configure local AWS CLI credentials, or set USE_AWS=false for local staging.',
-          503,
-          'AWS_CREDENTIALS_UNAVAILABLE'
-        )
-      }
-      throw new AppError(
+      throw mapAwsSdkError(
+        err,
         'Failed to upload student photo securely to cloud storage. Please try again later.',
-        502,
         'AWS_S3_UPLOAD_FAILED'
       )
     }
@@ -169,16 +194,9 @@ export async function indexStudentFaceInRekognition({
         statusCode: err?.$metadata?.httpStatusCode,
         message: err?.message,
       })
-      if (err?.name === 'CredentialsProviderError') {
-        throw new AppError(
-          'AWS credentials are not available in this environment. Attach an EC2 IAM role, configure local AWS CLI credentials, or set USE_AWS=false for local staging.',
-          503,
-          'AWS_CREDENTIALS_UNAVAILABLE'
-        )
-      }
-      throw new AppError(
+      throw mapAwsSdkError(
+        err,
         'Failed to index student face with AWS Rekognition. Please try again later.',
-        502,
         'AWS_REKOGNITION_INDEX_FAILED'
       )
     }
@@ -346,16 +364,9 @@ export async function verifyFaceWithRekognition({ student = null, imageBase64 })
       statusCode: err?.$metadata?.httpStatusCode,
       message: err?.message,
     })
-    if (err?.name === 'CredentialsProviderError') {
-      throw new AppError(
-        'AWS credentials are not available in this environment. Attach an EC2 IAM role, configure local AWS CLI credentials, or set USE_AWS=false for local staging.',
-        503,
-        'AWS_CREDENTIALS_UNAVAILABLE'
-      )
-    }
-    throw new AppError(
+    throw mapAwsSdkError(
+      err,
       'Face verification service is temporarily unavailable. Please try again later.',
-      502,
       'AWS_REKOGNITION_FAILED'
     )
   }
